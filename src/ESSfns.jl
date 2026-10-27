@@ -1931,8 +1931,8 @@ function add_battDeg(model::InfiniteModel, data::BESSData, agingModel::Linearize
     
     # since the time has shifted since previous solution and/or have different time resolution
     # we need to linearly interpolate the previous solution to our new t supports
-    interp_SoC   = linear_interpolation(prev_t, prev_SoC, extrapolation_bc = Line()).(Dt)
-    interp_ibess = linear_interpolation(prev_t, prev_ibess, extrapolation_bc = Line()).(Dt)
+    interp_SoC   = linear_interpolation(prev_t, prev_SoC, extrapolation_bc = Flat()).(Dt)
+    interp_ibess = linear_interpolation(prev_t, prev_ibess, extrapolation_bc = Flat()).(Dt)
     xs = collect.(eachrow(hcat(interp_ibess, interp_SoC, Dt)))
     
     prev_iloss = i_am.(xs, Ref(data), Ref(jin_aging)) + i_sei.(xs, Ref(data), Ref(jin_aging))
@@ -2000,10 +2000,10 @@ function add_battDeg(model::InfiniteModel, sets::modelSettings, data::EVData, ag
         
         # since the time has shifted since previous solution and/or have different time resolution
         # we need to linearly interpolate the previous solution to our new t supports
-        interp_SoC   = linear_interpolation(prev_t, prev_SoC, extrapolation_bc = Line()).(Dt)
-        interp_iev = linear_interpolation(prev_t, prev_iev, extrapolation_bc = Line()).(Dt)
+        interp_SoC   = linear_interpolation(prev_t, prev_SoC, extrapolation_bc = Flat()).(Dt)
+        interp_iev = linear_interpolation(prev_t, prev_iev, extrapolation_bc = Flat()).(Dt)
         xs = collect.(eachrow(hcat(interp_iev, interp_SoC, Dt)))
-        
+
         prev_iloss = i_am.(xs, Ref(data.carBatteryPack), Ref(jin_aging)) + i_sei.(xs, Ref(data.carBatteryPack), Ref(jin_aging))
         loss_gradients = loss_gradient_at_point.(xs, Ref(data.carBatteryPack), Ref(jin_aging))
         loss_gradients = stack(loss_gradients, dims=1)

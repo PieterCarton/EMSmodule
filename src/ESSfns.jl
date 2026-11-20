@@ -1955,7 +1955,8 @@ function add_battDeg(model::InfiniteModel, data::BESSData, agingModel::Linearize
 
     
     @constraints(model, begin
-        ilossbess .== loss_constant + loss_coeff_i * (ibess - loss_offset_i) + loss_coeff_SoC * (SoCbess - loss_offset_SoC)
+        ilossbess .>= loss_constant + loss_coeff_i * (ibess - loss_offset_i) + loss_coeff_SoC * (SoCbess - loss_offset_SoC)
+        ilossbess .>= 0
         ∂.(Qbess, t) * 1e5.== -ilossbess/3600 * 1e5 # Cell capacity, remember unit transf As <-> Ah
     end);
 

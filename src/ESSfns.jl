@@ -2504,7 +2504,7 @@ function bess!(model::InfiniteModel, sets::modelSettings, formulation_settings::
     end);
 
     if formulation_settings.battery_model_relaxation == exact()
-        complement!(model, PbessPos, PbessNeg, formulation_settings)
+        complement!(model, PbessPos, PbessNeg, formulation_settings; data = data)
     end
 
     if termCond ≥ 0.
@@ -2559,7 +2559,7 @@ function bess_alt!(model::InfiniteModel, sets::modelSettings, formulation_settin
     end);
 
     if formulation_settings.battery_model_relaxation == exact()
-        complement!(model, PbessPos, PbessNeg, formulation_settings)
+        complement!(model, PbessPos, PbessNeg, formulation_settings; data = data)
     end
 
     if termCond ≥ 0.
@@ -2701,7 +2701,7 @@ function ev!(model::InfiniteModel, sets::modelSettings, formulation_settings::Fo
     end);
 
     for n = 1:nEV
-        complement!(model, PevPos[n], PevNeg[n], formulation_settings)
+        complement!(model, PevPos[n], PevNeg[n], formulation_settings; data = data)
     end
 
     # Operation model

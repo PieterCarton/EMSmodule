@@ -87,7 +87,7 @@ function gridConn!(model::InfiniteModel, formulation_settings::FormulationSettin
     # PgNeg + PgPos .== Pg
     @expression(model, Pg, PgPos * ηg .- PgNeg * (1/ηg))
     # @constraint(model, PgNeg ⟂ PgPos) # MPEC with ⟂
-    complement!(model, PgNeg, PgPos, formulation_settings)
+    complement!(model, PgNeg, PgPos, formulation_settings; data = data)
     return model;
 end;
 

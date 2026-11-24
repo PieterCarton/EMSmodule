@@ -4,9 +4,18 @@ abstract type complement_formulation end
 struct fully_relaxed      <: complement_formulation end
 struct native             <: complement_formulation end
 struct indicator          <: complement_formulation end
-struct scholtes           <: complement_formulation end
-struct lin_fukushima      <: complement_formulation end
-struct fischer_burmeister <: complement_formulation end
+struct hybrid             <: complement_formulation 
+    formulations::Vector{Pair{Function, complement_formulation}}
+end
+mutable struct scholtes           <: complement_formulation 
+     ϵ::Float64
+end
+mutable struct lin_fukushima      <: complement_formulation 
+    ϵ::Float64
+end
+mutable struct fischer_burmeister <: complement_formulation 
+    ϵ::Float64
+end
 
 abstract type battery_model_relaxation end
 struct exact             <: battery_model_relaxation end
@@ -15,47 +24,61 @@ struct nazir_almassalkhi <: battery_model_relaxation end
 struct extn_lp           <: battery_model_relaxation end
 struct to_lp             <: battery_model_relaxation end
 
+# TODO: complement_formulation struct should include potential relaxation variable
+
 struct FormulationSettings
-    battery_model_relaxation
+    battery_model_relaxation::battery_model_relaxation
     complements::complement_formulation
-    relaxation::Float32
-    # aging_params::AgingParams
 end
 
-const default_formulation_settings = FormulationSettings(exact(), scholtes(), 1e-5)
-
-function complement!(model::InfiniteModel, xpos, xneg)
-    return complement!(model, xpos, xneg,
-        default_formulation_settings.relaxation,
-        default_formulation_settings.complements
-    )
+# Default domain restriction: all timesteps included
+function complement!(model::InfiniteModel, xpos, xneg, formulation_settings::FormulationSettings; data = nothing, pred = x -> true)
+    complement!(model::InfiniteModel, xpos, xneg, formulation_settings.complements; data = data, pred = pred)
 end
 
-function complement!(model::InfiniteModel, xpos, xneg, formulation_settings::FormulationSettings)
-    return complement!(model, xpos, xneg, formulation_settings.relaxation, formulation_settings.complements)
+function complement!(model::InfiniteModel, xpos, xneg, formulation::complement_formulation; data = nothing, pred = x -> true)
+    t = model[:t]
+    restriction = DomainRestriction(pred, t)
+
+    complement!(model, xpos, xneg, restriction, formulation; data = data)
 end
 
-function complement!(model::InfiniteModel, xpos, xneg, relaxation, complement_formulation::fully_relaxed)
+function complement!(model::InfiniteModel, xpos, xneg, restriction::DomainRestriction, complement_formulation::hybrid; data = nothing)
+    ts = supports(model[:t])
+
+    # We expect pred to be a predicate function, taking the problem data and a timestep and returning a bool value
+    for (pred, form) in complement_formulation.formulations
+        complement!(model, xpos, xneg, form; data = data, pred = t -> pred(data, t))
+    end
 end
 
-function complement!(model::InfiniteModel, xpos, xneg, relaxation, complement_formulation::native)
-    return @constraint(model, xpos ⟂ xneg)
+function complement!(model::InfiniteModel, xpos, xneg, restriction::DomainRestriction, complement_formulation::fully_relaxed; data = nothing)
 end
 
-function complement!(model::InfiniteModel, xpos, xneg, relaxation, complement_formulation::scholtes)
-    @constraint(model, xpos * xneg <= relaxation)
+function complement!(model::InfiniteModel, xpos, xneg, restriction::DomainRestriction, complement_formulation::native; data = nothing)
+    return @constraint(model, xpos ⟂ xneg, restriction)
 end
 
-function complement!(model::InfiniteModel, xpos, xneg, relaxation, complement_formulation::lin_fukushima)
+function complement!(model::InfiniteModel, xpos, xneg, restriction::DomainRestriction, complement_formulation::scholtes; data = nothing)
+    ϵ = complement_formulation.ϵ
+
+    @constraint(model, xpos * xneg <= ϵ, restriction)
+end
+
+function complement!(model::InfiniteModel, xpos, xneg, restriction::DomainRestriction, complement_formulation::lin_fukushima; data = nothing)
     # lower and upper bounds not needed!
     delete_lower_bound(xpos)
     delete_lower_bound(xneg)
+
+    ϵ = complement_formulation.ϵ
+
     @constraint(model, xpos * xneg <= relaxation^2)
-    @constraint(model, (xpos + relaxation) * (xneg + relaxation) >= relaxation^2)
+    @constraint(model, (xpos + ϵ) * (xneg + ϵ) >= relaxation^2, restriction)
 end
 
-function complement!(model::InfiniteModel, xpos, xneg, relaxation, complement_formulation::fischer_burmeister)
-    @constraint(model, xpos + xneg - (xpos^2 + xneg^2 + relaxation)^(1/2) == 0)
+function complement!(model::InfiniteModel, xpos, xneg, restriction::DomainRestriction, complement_formulation::fischer_burmeister; data = nothing)
+    ϵ = complement_formulation.ϵ
+    @constraint(model, xpos + xneg - (xpos^2 + xneg^2 + ϵ)^(1/2) == 0, restriction)
 end
 
 function battery_model!(model::InfiniteModel, battery_model_relaxation::exact, genInfo::Generic)

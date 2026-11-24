@@ -194,7 +194,7 @@ function tess!(model::InfiniteModel, formulation_settings::FormulationSettings, 
     #     # MPEC with ⟂
     #     PtessNeg ⟂ PtessPos
     # end);
-    complement!(model, PtessNeg, PtessPos, formulation_settings)
+    complement!(model, PtessNeg, PtessPos, formulation_settings; data = data)
     # Initial conditions
     @constraint(model, SoCtess(t0) .== SoCtess0)
     # Bucket model
@@ -435,7 +435,7 @@ function heatpump_nl!(model::InfiniteModel, formulation_settings::FormulationSet
         Q̇ₕₚᴰ - ηₕₚ * ṁf * cf * (ThpDᵒᵘᵗ - ThpDⁱⁿ) .== 0 # CHECK
         Q̇ₕₚᵗᵉˢˢ - ηₕₚ * ṁf * cf * (ThpTESSᵒᵘᵗ - ThpTESSⁱⁿ) .== 0 # CHECK
     end);
-    complement!(model, Q̇ₕₚᴰ, Q̇ₕₚᵗᵉˢˢ, formulation_settings)
+    complement!(model, Q̇ₕₚᴰ, Q̇ₕₚᵗᵉˢˢ, formulation_settings; data = data)
     return model;
 end;
 

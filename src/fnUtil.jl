@@ -64,7 +64,8 @@ function complement!(model::InfiniteModel, xpos, xneg, restriction::DomainRestri
 end
 
 function complement!(model::InfiniteModel, xpos, xneg, restriction::DomainRestriction, complement_formulation::native; data = nothing)
-    return @constraint(model, complements(xpos, xneg), restriction)
+    # TODO: figure out how to re add restriction
+    return @constraint(model, complements(xpos, xneg))
 end
 
 function complement!(model::InfiniteModel, xpos, xneg, restriction::DomainRestriction, complement_formulation::scholtes; data = nothing)
